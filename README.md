@@ -189,9 +189,7 @@ npm run build
 
 Šis projektas skirtas mokomųjų tikslų.
 
-## Kontaktai
 
-[Jūsų kontaktinė informacija]
 
 ---
 
