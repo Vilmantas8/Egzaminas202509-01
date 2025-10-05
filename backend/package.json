@@ -6,8 +6,10 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "dev:fix": "node kill-port.js 5003 && npm run dev",
+    "dev:fix": "node kill-port.js 5003 && timeout 3 && npm run dev",
+    "dev:clean": "node kill-port.js 5003 && node kill-port.js 3000 && timeout 3",
     "kill-port": "node kill-port.js",
+    "kill-port:all": "node kill-port.js 5003 && node kill-port.js 3000",
     "test": "echo \"No tests yet\" && exit 0"
   },
   "keywords": ["mern", "nodejs", "express", "mongodb", "construction", "rental"],

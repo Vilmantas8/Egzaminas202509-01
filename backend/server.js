@@ -11,34 +11,44 @@ const jwt = require('jsonwebtoken');
 const Joi = require('joi');
 require('dotenv').config(); // Load environment variables from .env file
 
-// Import date utilities for timezone-aware handling
-const { 
-  isDateOnly, 
-  toUtcRangeFromDates, 
-  todayDateStrVilnius,
-  nowVilniusAsUtc 
-} = require('./utils/dates');
-
 console.log('🚀 Starting Construction Equipment Rental System Backend...');
 
 // Create Express app
 const app = express();
 
 // Middleware (functions that run before our routes)
-app.use(cors()); // Allow requests from frontend (React app)
+app.use(cors({
+  origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+  credentials: true
+})); // Allow requests from frontend (React app)
 app.use(express.json()); // Parse JSON data from requests
 app.use(express.urlencoded({ extended: true })); // Parse URL-encoded data
 
 // Connect to MongoDB database
 console.log('📡 Connecting to MongoDB...');
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => {
-    console.log('✅ Connected to MongoDB Atlas successfully!');
-  })
-  .catch((err) => {
-    console.error('❌ MongoDB connection error:', err);
-    process.exit(1); // Stop server if can't connect to database
-  });
+
+// Use test database URI if in test environment
+const mongoUri = process.env.NODE_ENV === 'test' 
+  ? process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/egzaminas_test'
+  : process.env.MONGODB_URI;
+
+if (!mongoUri) {
+  console.error('❌ MongoDB URI not found in environment variables');
+  if (process.env.NODE_ENV !== 'test') {
+    process.exit(1);
+  }
+} else {
+  mongoose.connect(mongoUri)
+    .then(() => {
+      console.log(`✅ Connected to MongoDB ${process.env.NODE_ENV === 'test' ? 'Test' : 'Atlas'} successfully!`);
+    })
+    .catch((err) => {
+      console.error('❌ MongoDB connection error:', err);
+      if (process.env.NODE_ENV !== 'test') {
+        process.exit(1); // Only exit in production, not tests
+      }
+    });
+}
 
 // MODELS (Database Schemas)
 
@@ -789,3 +799,34 @@ console.log('🔐 Authentication routes: /api/auth/*');
 console.log('🏗️  Equipment routes: /api/equipment/*');
 console.log('📅 Reservation routes: /api/reservations/*');
 console.log('📊 Admin routes: /api/admin/*');
+
+// Only start server if not in test mode
+if (process.env.NODE_ENV !== 'test') {
+  const PORT = process.env.PORT || 5003;
+  const server = app.listen(PORT, '0.0.0.0', () => {
+    console.log(`🌟 Server is running on port ${PORT}`);
+    console.log(`📱 API available at: http://localhost:${PORT}/api`);
+    console.log(`🔧 Test endpoint: http://localhost:${PORT}/api/test`);
+    console.log(`🌐 Server binding on host=0.0.0.0 port=${PORT}`);
+  });
+
+  // Handle port conflict errors
+  server.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`❌ Error: Port ${PORT} is already in use!`);
+      console.log(`💡 Solutions:`);
+      console.log(`   1. Kill the process using the port: netstat -ano | findstr :${PORT}`);
+      console.log(`   2. Use a different port: set PORT=5004 && npm run dev`);
+      console.log(`   3. Or change the port in your .env file`);
+      process.exit(1);
+    } else {
+      console.error('❌ Server error:', error);
+      process.exit(1);
+    }
+  });
+} else {
+  console.log('🧪 Server configured for testing mode - not starting HTTP server');
+}
+
+// Export the app for testing
+module.exports = app;
